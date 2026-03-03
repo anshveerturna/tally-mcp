@@ -1,0 +1,88 @@
+;; ==============================================================
+;; tally-mcp.tdl — Persistent TDL file for TallyPrime MCP Server
+;; 
+;; This TDL file defines persistent collections and functions
+;; that TallyPrime loads on startup. They provide optimized
+;; data access for the MCP server's inline TDL queries.
+;;
+;; INSTALLATION:
+;;   1. Copy this file to TallyPrime's TDL folder
+;;      (typically C:\TallyPrime\TDL\ or config folder)
+;;   2. Add to Tally.ini: TDL = yes
+;;      Local TDL = tally-mcp.tdl
+;;   3. Restart TallyPrime
+;; ==============================================================
+
+;; ─── COLLECTION 1: All Ledgers with key fields ─────────────────
+[Collection: MCP_Ledgers]
+   Type       : Ledger
+   Fetch      : Name, Parent, OpeningBalance, ClosingBalance, Address, StateName, PartyGSTIN, GSTRegistrationType, IncomeTaxNumber, CreditPeriod, IsBillwiseOn, LedgerPhone, LedgerEmail
+
+;; ─── COLLECTION 2: All Stock Items ─────────────────────────────
+[Collection: MCP_StockItems]
+   Type       : StockItem
+   Fetch      : Name, Parent, Category, BaseUnits, OpeningBalance, ClosingBalance, OpeningRate, ClosingRate, OpeningValue, ClosingValue, HSNCode, GSTRate, ReorderLevel, ValuationMethod, IsBomItem
+
+;; ─── COLLECTION 3: All Groups ──────────────────────────────────
+[Collection: MCP_Groups]
+   Type       : Group
+   Fetch      : Name, Parent, IsRevenue, IsSubledger, NatureOfGroup
+
+;; ─── COLLECTION 4: All Vouchers (filtered by date via SV) ─────
+[Collection: MCP_Vouchers]
+   Type       : Voucher
+   Fetch      : Date, VoucherNumber, VoucherTypeName, PartyledgerName, Amount, Narration, IsOptional, IsCancelled, BankDate, EffectiveDate, PartyGSTIN, PlaceOfSupply
+
+;; ─── COLLECTION 5: Sundry Debtors (Receivables) ────────────────
+[Collection: MCP_Debtors]
+   Type       : Ledger
+   ChildOf    : "Sundry Debtors"
+   BelongsTo  : Yes
+   Fetch      : Name, ClosingBalance, OpeningBalance, CreditPeriod, PartyGSTIN, Address, StateName
+
+;; ─── COLLECTION 6: Sundry Creditors (Payables) ─────────────────
+[Collection: MCP_Creditors]
+   Type       : Ledger
+   ChildOf    : "Sundry Creditors"
+   BelongsTo  : Yes
+   Fetch      : Name, ClosingBalance, OpeningBalance, CreditPeriod, PartyGSTIN, Address, StateName
+
+;; ─── COLLECTION 7: Bank Accounts ───────────────────────────────
+[Collection: MCP_BankAccounts]
+   Type       : Ledger
+   ChildOf    : "Bank Accounts"
+   BelongsTo  : Yes
+   Fetch      : Name, ClosingBalance, OpeningBalance, BankAccountNumber, IFSCCode
+
+;; ─── COLLECTION 8: Cost Centres ────────────────────────────────
+[Collection: MCP_CostCentres]
+   Type       : CostCentre
+   Fetch      : Name, Parent, Category, ClosingBalance
+
+;; ─── COLLECTION 9: Employees ───────────────────────────────────
+[Collection: MCP_Employees]
+   Type       : Employee
+   Fetch      : Name, Parent, DateOfJoining, DateOfRelease, Designation, Function, Location, IncomeTaxNumber, AadharNumber, UniversalAccountNumber, ESINumber
+
+;; ─── COLLECTION 10: Cash & Bank Summary ────────────────────────
+[Collection: MCP_CashBankSummary]
+   Type       : Ledger
+   Filter     : MCP_CashBankFilter
+   Fetch      : Name, Parent, ClosingBalance, OpeningBalance
+
+[System: Formula]
+   MCP_CashBankFilter : $Parent = "Cash-in-Hand" OR $Parent = "Bank Accounts" OR $Parent = "Bank OD A/c"
+
+;; ─── FUNCTION 1: Get Company Financial Summary ─────────────────
+;; Returns a quick snapshot of total debtors, creditors, cash, bank
+[Function: MCP_FinancialSnapshot]
+   Returns    : String
+   
+   007 : SET : DebtorsTotal : $$Total:MCP_Debtors:ClosingBalance
+   010 : SET : CreditorsTotal : $$Total:MCP_Creditors:ClosingBalance
+   020 : SET : CashBankTotal : $$Total:MCP_CashBankSummary:ClosingBalance
+   030 : RETURN : "Debtors:" + $$String:##DebtorsTotal + "|Creditors:" + $$String:##CreditorsTotal + "|CashBank:" + $$String:##CashBankTotal
+
+;; ==============================================================
+;; END OF FILE
+;; ==============================================================
