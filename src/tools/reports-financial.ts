@@ -17,7 +17,7 @@ const dateRangeSchema = {
 
 export function registerFinancialReportTools(server: McpServer, client: TallyClient, state: TallyState): number {
   let count = 0;
-  const sv = (from: string, to: string) => ({
+  const sv = (from: string, to: string): Record<string, string> => ({
     SVFROMDATE: from, SVTODATE: to,
     ...(state.activeCompany ? { SVCURRENTCOMPANY: state.activeCompany } : {}),
   });
@@ -171,7 +171,9 @@ export function registerFinancialReportTools(server: McpServer, client: TallyCli
     },
     async (params) => {
       try {
-        const response = await client.exportReport('Bank Book', sv(params.from_date, params.to_date));
+        const vars = sv(params.from_date, params.to_date);
+        if (params.bank_ledger) vars['DSPLEDGER'] = params.bank_ledger;
+        const response = await client.exportReport('Bank Book', vars);
         return result({ status: 'success', data: response.data });
       } catch (err) { return handleError(err); }
     }
@@ -202,7 +204,9 @@ export function registerFinancialReportTools(server: McpServer, client: TallyCli
     },
     async (params) => {
       try {
-        const response = await client.exportReport('Budget Variance', sv(params.from_date, params.to_date));
+        const vars = sv(params.from_date, params.to_date);
+        vars['DSPBUDGETNAME'] = params.budget_name;
+        const response = await client.exportReport('Budget Variance', vars);
         return result({ status: 'success', data: response.data });
       } catch (err) { return handleError(err); }
     }
@@ -219,7 +223,9 @@ export function registerFinancialReportTools(server: McpServer, client: TallyCli
     },
     async (params) => {
       try {
-        const response = await client.exportReport('Cost Centre', sv(params.from_date, params.to_date));
+        const vars = sv(params.from_date, params.to_date);
+        if (params.cost_centre) vars['DSPCOSTCENTRE'] = params.cost_centre;
+        const response = await client.exportReport('Cost Centre', vars);
         return result({ status: 'success', data: response.data });
       } catch (err) { return handleError(err); }
     }
@@ -236,7 +242,9 @@ export function registerFinancialReportTools(server: McpServer, client: TallyCli
     },
     async (params) => {
       try {
-        const response = await client.exportReport('Profit Centre', sv(params.from_date, params.to_date));
+        const vars = sv(params.from_date, params.to_date);
+        if (params.profit_centre) vars['DSPCOSTCENTRE'] = params.profit_centre;
+        const response = await client.exportReport('Profit Centre', vars);
         return result({ status: 'success', data: response.data });
       } catch (err) { return handleError(err); }
     }

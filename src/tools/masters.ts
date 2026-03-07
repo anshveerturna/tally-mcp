@@ -389,7 +389,12 @@ export function registerMasterTools(server: McpServer, client: TallyClient, stat
     {},
     async () => {
       try {
-        const response = await client.exportCollection('List of Units', {
+        const config = {
+          name: 'MCPListUnits',
+          type: 'Unit',
+          nativeMethods: ['Name', 'OriginalName', 'IssimpleUnit', 'Conversion'],
+        };
+        const response = await client.queryCollection(config, {
           ...(state.activeCompany ? { SVCURRENTCOMPANY: state.activeCompany } : {}),
         });
         return result({ status: 'success', data: XmlParser.extractCollectionData(response.data) });
@@ -474,7 +479,12 @@ export function registerMasterTools(server: McpServer, client: TallyClient, stat
     {},
     async () => {
       try {
-        const response = await client.exportCollection('List of Godowns', {
+        const config = {
+          name: 'MCPListGodowns',
+          type: 'Godown',
+          nativeMethods: ['Name', 'Parent', 'Address'],
+        };
+        const response = await client.queryCollection(config, {
           ...(state.activeCompany ? { SVCURRENTCOMPANY: state.activeCompany } : {}),
         });
         return result({ status: 'success', data: XmlParser.extractCollectionData(response.data) });
@@ -528,7 +538,12 @@ export function registerMasterTools(server: McpServer, client: TallyClient, stat
     {},
     async () => {
       try {
-        const response = await client.exportCollection('List of CostCentres', {
+        const config = {
+          name: 'MCPListCostCentres',
+          type: 'CostCentre',
+          nativeMethods: ['Name', 'Parent', 'Category'],
+        };
+        const response = await client.queryCollection(config, {
           ...(state.activeCompany ? { SVCURRENTCOMPANY: state.activeCompany } : {}),
         });
         return result({ status: 'success', data: XmlParser.extractCollectionData(response.data) });
@@ -565,7 +580,12 @@ export function registerMasterTools(server: McpServer, client: TallyClient, stat
     {},
     async () => {
       try {
-        const response = await client.exportCollection('List of VoucherTypes', {
+        const config = {
+          name: 'MCPListVoucherTypes',
+          type: 'VoucherType',
+          nativeMethods: ['Name', 'Parent', 'NumberingMethod', 'IsTaxInvoice'],
+        };
+        const response = await client.queryCollection(config, {
           ...(state.activeCompany ? { SVCURRENTCOMPANY: state.activeCompany } : {}),
         });
         return result({ status: 'success', data: XmlParser.extractCollectionData(response.data) });

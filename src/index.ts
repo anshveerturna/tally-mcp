@@ -2,6 +2,7 @@
 // Entry point for TallyPrime MCP Server
 
 import 'dotenv/config';
+import express from 'express';
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js';
 import { TallyClient } from './tally/client.js';
 import { TallyState } from './tally/state.js';
@@ -36,7 +37,11 @@ async function main() {
   // 5. Create Express app for health + MCP transport
   const app = createHealthApp(client, state);
 
-  // 6. Set up StreamableHTTPServerTransport
+  // 6. Set up body parsers BEFORE routes
+  app.use(express.json());
+  app.use(express.text({ type: 'application/xml' }));
+
+  // 7. Set up StreamableHTTPServerTransport
   const transport = new StreamableHTTPServerTransport({ sessionIdGenerator: undefined });
 
   // Mount the MCP transport on the Express app
@@ -73,25 +78,21 @@ async function main() {
     }
   });
 
-  // Body parser for JSON/text
-  app.use(require('express').json());
-  app.use(require('express').text({ type: 'application/xml' }));
-
-  // 7. Connect transport to MCP server
+  // 8. Connect transport to MCP server
   await mcpServer.connect(transport);
 
-  // 8. Start Express server
+  // 9. Start Express server
   app.listen(mcpPort, () => {
     logger.info(`TallyPrime MCP Server listening on port ${mcpPort}`);
     logger.info(`Health check: http://localhost:${mcpPort}/health`);
     logger.info(`MCP endpoint: http://localhost:${mcpPort}/mcp`);
   });
 
-  // 9. Test Tally connection
+  // 10. Test Tally connection
   const connected = await client.testConnection();
   if (connected) {
     logger.info('Successfully connected to TallyPrime');
-    // 10. Refresh master caches
+    // 11. Refresh master caches
     await state.refresh();
     logger.info('Master caches loaded');
   } else {
@@ -101,7 +102,7 @@ async function main() {
     );
   }
 
-  // 11. Log TDL instructions
+  // 12. Log TDL instructions
   logger.info(`TDL file path: ${tdlFilePath}`);
   logger.info('To enable persistent TDL collections, load the TDL file in TallyPrime:');
   logger.info('  Gateway of Tally → F12 → Configure → TDL & Add-On → Local TDLs');

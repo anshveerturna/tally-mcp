@@ -132,7 +132,10 @@ export function registerFinancialReportTools(server, client, state) {
         ...dateRangeSchema,
     }, async (params) => {
         try {
-            const response = await client.exportReport('Bank Book', sv(params.from_date, params.to_date));
+            const vars = sv(params.from_date, params.to_date);
+            if (params.bank_ledger)
+                vars['DSPLEDGER'] = params.bank_ledger;
+            const response = await client.exportReport('Bank Book', vars);
             return result({ status: 'success', data: response.data });
         }
         catch (err) {
@@ -157,7 +160,9 @@ export function registerFinancialReportTools(server, client, state) {
         ...dateRangeSchema,
     }, async (params) => {
         try {
-            const response = await client.exportReport('Budget Variance', sv(params.from_date, params.to_date));
+            const vars = sv(params.from_date, params.to_date);
+            vars['DSPBUDGETNAME'] = params.budget_name;
+            const response = await client.exportReport('Budget Variance', vars);
             return result({ status: 'success', data: response.data });
         }
         catch (err) {
@@ -171,7 +176,10 @@ export function registerFinancialReportTools(server, client, state) {
         ...dateRangeSchema,
     }, async (params) => {
         try {
-            const response = await client.exportReport('Cost Centre', sv(params.from_date, params.to_date));
+            const vars = sv(params.from_date, params.to_date);
+            if (params.cost_centre)
+                vars['DSPCOSTCENTRE'] = params.cost_centre;
+            const response = await client.exportReport('Cost Centre', vars);
             return result({ status: 'success', data: response.data });
         }
         catch (err) {
@@ -185,7 +193,10 @@ export function registerFinancialReportTools(server, client, state) {
         ...dateRangeSchema,
     }, async (params) => {
         try {
-            const response = await client.exportReport('Profit Centre', sv(params.from_date, params.to_date));
+            const vars = sv(params.from_date, params.to_date);
+            if (params.profit_centre)
+                vars['DSPCOSTCENTRE'] = params.profit_centre;
+            const response = await client.exportReport('Profit Centre', vars);
             return result({ status: 'success', data: response.data });
         }
         catch (err) {

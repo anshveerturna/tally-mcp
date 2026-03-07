@@ -7,9 +7,9 @@ services:
     environment:
       - TALLY_HOST=${TALLY_HOST:-host.docker.internal}
       - TALLY_PORT=${TALLY_PORT:-9000}
-      - MCP_PORT=4000
+      - MCP_SERVER_PORT=4000
       - LOG_LEVEL=${LOG_LEVEL:-info}
-      - CACHE_TTL_MS=${CACHE_TTL_MS:-300000}
+      - MASTER_CACHE_TTL_MS=${MASTER_CACHE_TTL_MS:-300000}
     restart: unless-stopped
     extra_hosts:
       - "host.docker.internal:host-gateway"

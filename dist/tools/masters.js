@@ -329,7 +329,12 @@ export function registerMasterTools(server, client, state) {
     // ── 18. tally_list_units ──────────────────────────────────────
     server.tool('tally_list_units', 'List all units of measure configured in the company.', {}, async () => {
         try {
-            const response = await client.exportCollection('List of Units', {
+            const config = {
+                name: 'MCPListUnits',
+                type: 'Unit',
+                nativeMethods: ['Name', 'OriginalName', 'IssimpleUnit', 'Conversion'],
+            };
+            const response = await client.queryCollection(config, {
                 ...(state.activeCompany ? { SVCURRENTCOMPANY: state.activeCompany } : {}),
             });
             return result({ status: 'success', data: XmlParser.extractCollectionData(response.data) });
@@ -403,7 +408,12 @@ export function registerMasterTools(server, client, state) {
     // ── 22. tally_list_godowns ────────────────────────────────────
     server.tool('tally_list_godowns', 'List all godowns/warehouses configured in the company.', {}, async () => {
         try {
-            const response = await client.exportCollection('List of Godowns', {
+            const config = {
+                name: 'MCPListGodowns',
+                type: 'Godown',
+                nativeMethods: ['Name', 'Parent', 'Address'],
+            };
+            const response = await client.queryCollection(config, {
                 ...(state.activeCompany ? { SVCURRENTCOMPANY: state.activeCompany } : {}),
             });
             return result({ status: 'success', data: XmlParser.extractCollectionData(response.data) });
@@ -448,7 +458,12 @@ export function registerMasterTools(server, client, state) {
     // ── 25. tally_list_cost_centres ───────────────────────────────
     server.tool('tally_list_cost_centres', 'List all cost centres in the company.', {}, async () => {
         try {
-            const response = await client.exportCollection('List of CostCentres', {
+            const config = {
+                name: 'MCPListCostCentres',
+                type: 'CostCentre',
+                nativeMethods: ['Name', 'Parent', 'Category'],
+            };
+            const response = await client.queryCollection(config, {
                 ...(state.activeCompany ? { SVCURRENTCOMPANY: state.activeCompany } : {}),
             });
             return result({ status: 'success', data: XmlParser.extractCollectionData(response.data) });
@@ -479,7 +494,12 @@ export function registerMasterTools(server, client, state) {
     // ── 27. tally_list_voucher_types ──────────────────────────────
     server.tool('tally_list_voucher_types', 'List all voucher types (standard + custom) in the company.', {}, async () => {
         try {
-            const response = await client.exportCollection('List of VoucherTypes', {
+            const config = {
+                name: 'MCPListVoucherTypes',
+                type: 'VoucherType',
+                nativeMethods: ['Name', 'Parent', 'NumberingMethod', 'IsTaxInvoice'],
+            };
+            const response = await client.queryCollection(config, {
                 ...(state.activeCompany ? { SVCURRENTCOMPANY: state.activeCompany } : {}),
             });
             return result({ status: 'success', data: XmlParser.extractCollectionData(response.data) });

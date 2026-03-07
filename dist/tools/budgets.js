@@ -116,7 +116,9 @@ export function registerBudgetTools(server, client, state) {
         ...dateRangeSchema,
     }, async (params) => {
         try {
-            const response = await client.exportReport('Budget Variance', sv(params.from_date, params.to_date));
+            const vars = sv(params.from_date, params.to_date);
+            vars['DSPBUDGETNAME'] = params.budget_name;
+            const response = await client.exportReport('Budget Variance', vars);
             return result({ status: 'success', data: response.data });
         }
         catch (err) {
@@ -130,7 +132,9 @@ export function registerBudgetTools(server, client, state) {
         ...dateRangeSchema,
     }, async (params) => {
         try {
-            const response = await client.exportReport('Budget Utilization', sv(params.from_date, params.to_date));
+            const vars = sv(params.from_date, params.to_date);
+            vars['DSPBUDGETNAME'] = params.budget_name;
+            const response = await client.exportReport('Budget Utilization', vars);
             return result({ status: 'success', data: response.data });
         }
         catch (err) {
@@ -144,7 +148,10 @@ export function registerBudgetTools(server, client, state) {
         ...dateRangeSchema,
     }, async (params) => {
         try {
-            const response = await client.exportReport('Scenario', sv(params.from_date, params.to_date));
+            const vars = sv(params.from_date, params.to_date);
+            if (params.scenario)
+                vars['DSPSCENARIO'] = params.scenario;
+            const response = await client.exportReport('Scenario', vars);
             return result({ status: 'success', data: response.data });
         }
         catch (err) {

@@ -38,10 +38,11 @@ export function registerBankingTools(server, client, state) {
         voucher_number: z.string().describe('Voucher number to reconcile'),
         bank_date: z.string().describe('Bank clearing/value date (YYYYMMDD)'),
         voucher_date: z.string().describe('Voucher date for lookup (YYYYMMDD)'),
+        voucher_type: z.string().optional().describe('Voucher type — Payment, Receipt, Contra, etc. (default: Payment)'),
     }, async (params) => {
         try {
             const voucherXml = XmlBuilder.buildVoucherXml({
-                voucher_type: 'Payment',
+                voucher_type: params.voucher_type || 'Payment',
                 voucher_number: params.voucher_number,
                 date: params.voucher_date,
                 action: 'alter',

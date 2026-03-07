@@ -18,7 +18,7 @@ const dateRangeSchema = {
 export function registerBudgetTools(server: McpServer, client: TallyClient, state: TallyState): number {
   let count = 0;
   const getCompany = () => state.activeCompany || undefined;
-  const sv = (from: string, to: string) => ({
+  const sv = (from: string, to: string): Record<string, string> => ({
     SVFROMDATE: from, SVTODATE: to,
     ...(state.activeCompany ? { SVCURRENTCOMPANY: state.activeCompany } : {}),
   });
@@ -142,7 +142,9 @@ export function registerBudgetTools(server: McpServer, client: TallyClient, stat
     },
     async (params) => {
       try {
-        const response = await client.exportReport('Budget Variance', sv(params.from_date, params.to_date));
+        const vars = sv(params.from_date, params.to_date);
+        vars['DSPBUDGETNAME'] = params.budget_name;
+        const response = await client.exportReport('Budget Variance', vars);
         return result({ status: 'success', data: response.data });
       } catch (err) { return handleError(err); }
     }
@@ -159,7 +161,9 @@ export function registerBudgetTools(server: McpServer, client: TallyClient, stat
     },
     async (params) => {
       try {
-        const response = await client.exportReport('Budget Utilization', sv(params.from_date, params.to_date));
+        const vars = sv(params.from_date, params.to_date);
+        vars['DSPBUDGETNAME'] = params.budget_name;
+        const response = await client.exportReport('Budget Utilization', vars);
         return result({ status: 'success', data: response.data });
       } catch (err) { return handleError(err); }
     }
@@ -176,7 +180,9 @@ export function registerBudgetTools(server: McpServer, client: TallyClient, stat
     },
     async (params) => {
       try {
-        const response = await client.exportReport('Scenario', sv(params.from_date, params.to_date));
+        const vars = sv(params.from_date, params.to_date);
+        if (params.scenario) vars['DSPSCENARIO'] = params.scenario;
+        const response = await client.exportReport('Scenario', vars);
         return result({ status: 'success', data: response.data });
       } catch (err) { return handleError(err); }
     }

@@ -34,8 +34,7 @@ export class TDLBuilder {
 
     if (config.childOf) {
       tdl += `\n            <CHILDOF>${XmlBuilder.esc(config.childOf)}</CHILDOF>`;
-    }
-    if (config.voucherType) {
+    } else if (config.voucherType) {
       tdl += `\n            <CHILDOF>${XmlBuilder.esc(config.voucherType)}</CHILDOF>`;
     }
     if (config.belongsTo) {

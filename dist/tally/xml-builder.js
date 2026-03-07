@@ -255,7 +255,8 @@ export class XmlBuilder {
             xml += `\n    <PARENT>${this.esc(parentGroup)}</PARENT>`;
         if (params.category)
             xml += `\n    <CATEGORY>${this.esc(params.category)}</CATEGORY>`;
-        xml += `\n    <BASEUNITS>${this.esc(params.unit)}</BASEUNITS>`;
+        if (params.unit)
+            xml += `\n    <BASEUNITS>${this.esc(params.unit)}</BASEUNITS>`;
         if (params.is_batch_wise !== undefined)
             xml += `\n    <ISBATCHWISEON>${params.is_batch_wise ? 'Yes' : 'No'}</ISBATCHWISEON>`;
         if (params.is_expiry_applicable !== undefined)
@@ -408,30 +409,46 @@ export class XmlBuilder {
     // ── Employee XML ──────────────────────────────────────────────
     static buildEmployeeXml(params) {
         const action = params.action || 'Create';
-        let xml = `<STOCKITEM NAME="${this.esc(params.name)}" Action="${action}" OBJTYPE="Employee">`;
+        let xml = `<EMPLOYEE NAME="${this.esc(params.name)}" Action="${action}">`;
         xml += `\n    <NAME>${this.esc(params.new_name || params.name)}</NAME>`;
         if (params.employee_group)
             xml += `\n    <PARENT>${this.esc(params.employee_group)}</PARENT>`;
         if (params.date_of_joining)
             xml += `\n    <DATEOFJOINING>${params.date_of_joining}</DATEOFJOINING>`;
+        if (params.date_of_leaving)
+            xml += `\n    <DATEOFRELEASE>${params.date_of_leaving}</DATEOFRELEASE>`;
         if (params.designation)
             xml += `\n    <DESIGNATION>${this.esc(params.designation)}</DESIGNATION>`;
         if (params.department)
             xml += `\n    <DEPARTMENT>${this.esc(params.department)}</DEPARTMENT>`;
+        if (params.function)
+            xml += `\n    <FUNCTION>${this.esc(params.function)}</FUNCTION>`;
         if (params.location)
             xml += `\n    <LOCATION>${this.esc(params.location)}</LOCATION>`;
+        if (params.gender)
+            xml += `\n    <GENDER>${this.esc(params.gender)}</GENDER>`;
+        if (params.date_of_birth)
+            xml += `\n    <DATEOFBIRTH>${params.date_of_birth}</DATEOFBIRTH>`;
+        if (params.blood_group)
+            xml += `\n    <BLOODGROUP>${this.esc(params.blood_group)}</BLOODGROUP>`;
+        if (params.father_name)
+            xml += `\n    <FATHERNAME>${this.esc(params.father_name)}</FATHERNAME>`;
         if (params.pan)
             xml += `\n    <INCOMETAXNUMBER>${this.esc(params.pan)}</INCOMETAXNUMBER>`;
-        if (params.aadhaar)
-            xml += `\n    <AABORUIDNO>${this.esc(params.aadhaar)}</AABORUIDNO>`;
+        const aadhaarVal = params.aadhaar || params.aadhar;
+        if (aadhaarVal)
+            xml += `\n    <AABORUIDNO>${this.esc(aadhaarVal)}</AABORUIDNO>`;
         if (params.pf_number)
             xml += `\n    <PFACCOUNTNUMBER>${this.esc(params.pf_number)}</PFACCOUNTNUMBER>`;
+        if (params.uan)
+            xml += `\n    <UNIVERSALACCOUNTNUMBER>${this.esc(params.uan)}</UNIVERSALACCOUNTNUMBER>`;
         if (params.esi_number)
             xml += `\n    <ESINUMBER>${this.esc(params.esi_number)}</ESINUMBER>`;
         if (params.bank_account)
             xml += `\n    <BANKACCOUNTNUMBER>${this.esc(params.bank_account)}</BANKACCOUNTNUMBER>`;
-        if (params.ifsc)
-            xml += `\n    <IFSCODE>${this.esc(params.ifsc)}</IFSCODE>`;
+        const ifscVal = params.ifsc || params.bank_ifsc;
+        if (ifscVal)
+            xml += `\n    <IFSCODE>${this.esc(ifscVal)}</IFSCODE>`;
         if (params.salary_details) {
             for (const sd of params.salary_details) {
                 xml += `\n    <PAYROLLDETAILS.LIST>`;
@@ -445,7 +462,7 @@ export class XmlBuilder {
                 xml += `\n    </PAYROLLDETAILS.LIST>`;
             }
         }
-        xml += `\n  </STOCKITEM>`;
+        xml += `\n  </EMPLOYEE>`;
         return xml;
     }
     // ── Voucher XML Builder ───────────────────────────────────────
@@ -481,7 +498,7 @@ export class XmlBuilder {
         if (params.bank_date)
             xml += `\n    <BANKDATE>${params.bank_date}</BANKDATE>`;
         if (params.reversal_date)
-            xml += `\n    <GSTREGISTRATIONTYPE>Regular</GSTREGISTRATIONTYPE>`; // placeholder
+            xml += `\n    <ISOPTIONAL>Yes</ISOPTIONAL>\n    <EFFECTIVEDATE>${params.reversal_date}</EFFECTIVEDATE>`;
         // Ledger entries
         if (params.ledger_entries) {
             for (const entry of params.ledger_entries) {
@@ -616,10 +633,10 @@ export class XmlBuilder {
         xml += `\n    <CALCULATIONTYPE>${this.esc(calcType)}</CALCULATIONTYPE>`;
         if (params.base_pay_head)
             xml += `\n    <COMPUTEDON>${this.esc(params.base_pay_head)}</COMPUTEDON>`;
-        if (params.rate !== undefined)
-            xml += `\n    <COMPUTATIONFORMULA>${params.rate}</COMPUTATIONFORMULA>`;
         if (params.computation_formula)
             xml += `\n    <COMPUTATIONFORMULA>${this.esc(params.computation_formula)}</COMPUTATIONFORMULA>`;
+        else if (params.rate !== undefined)
+            xml += `\n    <COMPUTATIONFORMULA>${params.rate}</COMPUTATIONFORMULA>`;
         if (params.under)
             xml += `\n    <PARENT>${this.esc(params.under)}</PARENT>`;
         if (params.income_type)

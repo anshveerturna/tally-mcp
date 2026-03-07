@@ -1,6 +1,6 @@
 ;; ==============================================================
 ;; tally-mcp.tdl — Persistent TDL file for TallyPrime MCP Server
-;; 
+;;
 ;; This TDL file defines persistent collections and functions
 ;; that TallyPrime loads on startup. They provide optimized
 ;; data access for the MCP server's inline TDL queries.
@@ -14,73 +14,73 @@
 ;; ==============================================================
 
 ;; ─── COLLECTION 1: All Ledgers with key fields ─────────────────
-[Collection: MCP_Ledgers]
-   Type       : Ledger
-   Fetch      : Name, Parent, OpeningBalance, ClosingBalance, Address, StateName, PartyGSTIN, GSTRegistrationType, IncomeTaxNumber, CreditPeriod, IsBillwiseOn, LedgerPhone, LedgerEmail
+[Collection: MCP Ledgers]
+   Type         : Ledger
+   NativeMethod : Name, Parent, OpeningBalance, ClosingBalance, Address, StateName, PartyGSTIN, GSTRegistrationType, IncomeTaxNumber, CreditPeriod, IsBillwiseOn, LedgerPhone, LedgerEmail
 
 ;; ─── COLLECTION 2: All Stock Items ─────────────────────────────
-[Collection: MCP_StockItems]
-   Type       : StockItem
-   Fetch      : Name, Parent, Category, BaseUnits, OpeningBalance, ClosingBalance, OpeningRate, ClosingRate, OpeningValue, ClosingValue, HSNCode, GSTRate, ReorderLevel, ValuationMethod, IsBomItem
+[Collection: MCP StockItems]
+   Type         : StockItem
+   NativeMethod : Name, Parent, Category, BaseUnits, OpeningBalance, ClosingBalance, OpeningRate, ClosingRate, OpeningValue, ClosingValue, HSNCode, GSTRate, ReorderLevel, ValuationMethod, IsBomItem
 
 ;; ─── COLLECTION 3: All Groups ──────────────────────────────────
-[Collection: MCP_Groups]
-   Type       : Group
-   Fetch      : Name, Parent, IsRevenue, IsSubledger, NatureOfGroup
+[Collection: MCP Groups]
+   Type         : Group
+   NativeMethod : Name, Parent, IsRevenue, IsSubledger, NatureOfGroup
 
 ;; ─── COLLECTION 4: All Vouchers (filtered by date via SV) ─────
-[Collection: MCP_Vouchers]
-   Type       : Voucher
-   Fetch      : Date, VoucherNumber, VoucherTypeName, PartyledgerName, Amount, Narration, IsOptional, IsCancelled, BankDate, EffectiveDate, PartyGSTIN, PlaceOfSupply
+[Collection: MCP Vouchers]
+   Type         : Voucher
+   NativeMethod : Date, VoucherNumber, VoucherTypeName, PartyledgerName, Amount, Narration, IsOptional, IsCancelled, BankDate, EffectiveDate, PartyGSTIN, PlaceOfSupply
 
 ;; ─── COLLECTION 5: Sundry Debtors (Receivables) ────────────────
-[Collection: MCP_Debtors]
-   Type       : Ledger
-   ChildOf    : "Sundry Debtors"
-   BelongsTo  : Yes
-   Fetch      : Name, ClosingBalance, OpeningBalance, CreditPeriod, PartyGSTIN, Address, StateName
+[Collection: MCP Debtors]
+   Type         : Ledger
+   ChildOf      : "Sundry Debtors"
+   BelongsTo    : Yes
+   NativeMethod : Name, ClosingBalance, OpeningBalance, CreditPeriod, PartyGSTIN, Address, StateName
 
 ;; ─── COLLECTION 6: Sundry Creditors (Payables) ─────────────────
-[Collection: MCP_Creditors]
-   Type       : Ledger
-   ChildOf    : "Sundry Creditors"
-   BelongsTo  : Yes
-   Fetch      : Name, ClosingBalance, OpeningBalance, CreditPeriod, PartyGSTIN, Address, StateName
+[Collection: MCP Creditors]
+   Type         : Ledger
+   ChildOf      : "Sundry Creditors"
+   BelongsTo    : Yes
+   NativeMethod : Name, ClosingBalance, OpeningBalance, CreditPeriod, PartyGSTIN, Address, StateName
 
 ;; ─── COLLECTION 7: Bank Accounts ───────────────────────────────
-[Collection: MCP_BankAccounts]
-   Type       : Ledger
-   ChildOf    : "Bank Accounts"
-   BelongsTo  : Yes
-   Fetch      : Name, ClosingBalance, OpeningBalance, BankAccountNumber, IFSCCode
+[Collection: MCP BankAccounts]
+   Type         : Ledger
+   ChildOf      : "Bank Accounts"
+   BelongsTo    : Yes
+   NativeMethod : Name, ClosingBalance, OpeningBalance, BankAccountNumber, IFSCCode
 
 ;; ─── COLLECTION 8: Cost Centres ────────────────────────────────
-[Collection: MCP_CostCentres]
-   Type       : CostCentre
-   Fetch      : Name, Parent, Category, ClosingBalance
+[Collection: MCP CostCentres]
+   Type         : CostCentre
+   NativeMethod : Name, Parent, Category, ClosingBalance
 
 ;; ─── COLLECTION 9: Employees ───────────────────────────────────
-[Collection: MCP_Employees]
-   Type       : Employee
-   Fetch      : Name, Parent, DateOfJoining, DateOfRelease, Designation, Function, Location, IncomeTaxNumber, AadharNumber, UniversalAccountNumber, ESINumber
+[Collection: MCP Employees]
+   Type         : Employee
+   NativeMethod : Name, Parent, DateOfJoining, DateOfRelease, Designation, Function, Location, IncomeTaxNumber, AadharNumber, UniversalAccountNumber, ESINumber
 
 ;; ─── COLLECTION 10: Cash & Bank Summary ────────────────────────
-[Collection: MCP_CashBankSummary]
-   Type       : Ledger
-   Filter     : MCP_CashBankFilter
-   Fetch      : Name, Parent, ClosingBalance, OpeningBalance
+[Collection: MCP CashBankSummary]
+   Type         : Ledger
+   Filter       : MCP CashBankFilter
+   NativeMethod : Name, Parent, ClosingBalance, OpeningBalance
 
 [System: Formula]
-   MCP_CashBankFilter : $Parent = "Cash-in-Hand" OR $Parent = "Bank Accounts" OR $Parent = "Bank OD A/c"
+   MCP CashBankFilter : $Parent = "Cash-in-Hand" OR $Parent = "Bank Accounts" OR $Parent = "Bank OD A/c"
 
 ;; ─── FUNCTION 1: Get Company Financial Summary ─────────────────
 ;; Returns a quick snapshot of total debtors, creditors, cash, bank
-[Function: MCP_FinancialSnapshot]
+[Function: MCP FinancialSnapshot]
    Returns    : String
-   
-   007 : SET : DebtorsTotal : $$Total:MCP_Debtors:ClosingBalance
-   010 : SET : CreditorsTotal : $$Total:MCP_Creditors:ClosingBalance
-   020 : SET : CashBankTotal : $$Total:MCP_CashBankSummary:ClosingBalance
+
+   007 : SET : DebtorsTotal : $$Total:MCP Debtors:ClosingBalance
+   010 : SET : CreditorsTotal : $$Total:MCP Creditors:ClosingBalance
+   020 : SET : CashBankTotal : $$Total:MCP CashBankSummary:ClosingBalance
    030 : RETURN : "Debtors:" + $$String:##DebtorsTotal + "|Creditors:" + $$String:##CreditorsTotal + "|CashBank:" + $$String:##CashBankTotal
 
 ;; ==============================================================

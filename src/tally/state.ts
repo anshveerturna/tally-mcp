@@ -99,7 +99,12 @@ export class TallyState {
 
   async refreshGroups(): Promise<void> {
     try {
-      const result = await this.client.exportCollection('List of Groups', this.getStaticVars());
+      const config: import('./tdl-builder.js').CollectionConfig = {
+        name: 'MCPCacheGroups',
+        type: 'Group',
+        nativeMethods: ['Name'],
+      };
+      const result = await this.client.queryCollection(config, this.getStaticVars());
       if (result.success) {
         const names = XmlParser.extractNameList(result.data, 'GROUP');
         this.groupNames = new Set(names);
@@ -111,7 +116,12 @@ export class TallyState {
 
   async refreshVoucherTypes(): Promise<void> {
     try {
-      const result = await this.client.exportCollection('List of VoucherTypes', this.getStaticVars());
+      const config: import('./tdl-builder.js').CollectionConfig = {
+        name: 'MCPCacheVoucherTypes',
+        type: 'VoucherType',
+        nativeMethods: ['Name'],
+      };
+      const result = await this.client.queryCollection(config, this.getStaticVars());
       if (result.success) {
         const names = XmlParser.extractNameList(result.data, 'VOUCHERTYPE');
         this.voucherTypes = new Set(names);
@@ -123,7 +133,12 @@ export class TallyState {
 
   async refreshGodowns(): Promise<void> {
     try {
-      const result = await this.client.exportCollection('List of Godowns', this.getStaticVars());
+      const config: import('./tdl-builder.js').CollectionConfig = {
+        name: 'MCPCacheGodowns',
+        type: 'Godown',
+        nativeMethods: ['Name'],
+      };
+      const result = await this.client.queryCollection(config, this.getStaticVars());
       if (result.success) {
         const names = XmlParser.extractNameList(result.data, 'GODOWN');
         this.godownNames = new Set(names);
@@ -135,7 +150,12 @@ export class TallyState {
 
   async refreshCostCentres(): Promise<void> {
     try {
-      const result = await this.client.exportCollection('List of CostCentres', this.getStaticVars());
+      const config: import('./tdl-builder.js').CollectionConfig = {
+        name: 'MCPCacheCostCentres',
+        type: 'CostCentre',
+        nativeMethods: ['Name'],
+      };
+      const result = await this.client.queryCollection(config, this.getStaticVars());
       if (result.success) {
         const names = XmlParser.extractNameList(result.data, 'COSTCENTRE');
         this.costCentreNames = new Set(names);
@@ -147,7 +167,12 @@ export class TallyState {
 
   async refreshUnits(): Promise<void> {
     try {
-      const result = await this.client.exportCollection('List of Units', this.getStaticVars());
+      const config: import('./tdl-builder.js').CollectionConfig = {
+        name: 'MCPCacheUnits',
+        type: 'Unit',
+        nativeMethods: ['Name'],
+      };
+      const result = await this.client.queryCollection(config, this.getStaticVars());
       if (result.success) {
         const names = XmlParser.extractNameList(result.data, 'UNIT');
         this.unitNames = new Set(names);

@@ -127,6 +127,15 @@ Add to your MCP client config:
 | `/mcp` | DELETE | Close session |
 | `/health` | GET | Health check |
 
+**Important:** The MCP endpoint requires clients to accept both JSON and SSE responses. When testing with `curl`, include the Accept header:
+
+```bash
+curl -X POST http://localhost:4000/mcp \
+  -H "Content-Type: application/json" \
+  -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc":"2.0","method":"tools/list","id":1}'
+```
+
 ## Project Structure
 
 ```
