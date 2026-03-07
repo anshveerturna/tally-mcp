@@ -375,8 +375,11 @@ export class XmlBuilder {
   }): string {
     let xml = `<UNIT NAME="${this.esc(params.name)}" Action="Create">`;
     xml += `\n    <NAME>${this.esc(params.name)}</NAME>`;
+    // Per official Tally docs: ISSIMPLEUNIT is required for simple units
+    xml += `\n    <ISSIMPLEUNIT>Yes</ISSIMPLEUNIT>`;
     xml += `\n    <ORIGINALNAME>${this.esc(params.symbol || params.name)}</ORIGINALNAME>`;
     if (params.formal_name) xml += `\n    <FORMALNAME>${this.esc(params.formal_name)}</FORMALNAME>`;
+    if (params.decimal_places !== undefined) xml += `\n    <DECIMALPLACES>${params.decimal_places}</DECIMALPLACES>`;
     xml += `\n  </UNIT>`;
     return xml;
   }
@@ -611,6 +614,7 @@ export class XmlBuilder {
       godown?: string;
       batch_name?: string;
       expiry_date?: string;
+      accounting_ledger?: string; // Sales/Purchase ledger for ACCOUNTINGALLOCATIONS
     }>;
     payroll_entries?: Array<{
       employee_name: string;
@@ -630,6 +634,17 @@ export class XmlBuilder {
     xml += `\n    <DATE>${params.date}</DATE>`;
     xml += `\n    <VOUCHERTYPENAME>${this.esc(params.voucher_type)}</VOUCHERTYPENAME>`;
     if (params.voucher_number) xml += `\n    <VOUCHERNUMBER>${this.esc(params.voucher_number)}</VOUCHERNUMBER>`;
+
+    // Per official Tally docs: PERSISTEDVIEW and OBJVIEW control how Tally
+    // renders the voucher. Invoice mode vs Accounting mode changes the
+    // expected entry structure.
+    if (params.is_invoice && params.inventory_entries?.length) {
+      xml += `\n    <PERSISTEDVIEW>Invoice Voucher View</PERSISTEDVIEW>`;
+      xml += `\n    <OBJVIEW>Invoice Voucher View</OBJVIEW>`;
+    } else {
+      xml += `\n    <PERSISTEDVIEW>Accounting Voucher View</PERSISTEDVIEW>`;
+    }
+
     if (params.narration) xml += `\n    <NARRATION>${this.esc(params.narration)}</NARRATION>`;
     if (params.party_ledger) xml += `\n    <PARTYLEDGERNAME>${this.esc(params.party_ledger)}</PARTYLEDGERNAME>`;
     if (params.is_invoice) xml += `\n    <ISINVOICE>Yes</ISINVOICE>`;
@@ -646,10 +661,17 @@ export class XmlBuilder {
 
     // Ledger entries
     if (params.ledger_entries) {
-      for (const entry of params.ledger_entries) {
+      for (let i = 0; i < params.ledger_entries.length; i++) {
+        const entry = params.ledger_entries[i];
         xml += `\n    <ALLLEDGERENTRIES.LIST>`;
         xml += `\n      <LEDGERNAME>${this.esc(entry.ledger_name)}</LEDGERNAME>`;
-        xml += `\n      <ISDEEMEDPOSITIVE>${(entry.is_deemed_positive ?? (entry.amount >= 0)) ? 'Yes' : 'No'}</ISDEEMEDPOSITIVE>`;
+        const isDeemedPositive = entry.is_deemed_positive ?? (entry.amount >= 0);
+        xml += `\n      <ISDEEMEDPOSITIVE>${isDeemedPositive ? 'Yes' : 'No'}</ISDEEMEDPOSITIVE>`;
+        // Per official Tally XML samples: mark the party ledger entry
+        if (params.party_ledger && entry.ledger_name === params.party_ledger) {
+          xml += `\n      <ISPARTYLEDGER>Yes</ISPARTYLEDGER>`;
+          xml += `\n      <ISLASTDEEMEDPOSITIVE>${isDeemedPositive ? 'Yes' : 'No'}</ISLASTDEEMEDPOSITIVE>`;
+        }
         xml += `\n      <AMOUNT>${entry.amount}</AMOUNT>`;
         if (entry.bill_allocations) {
           for (const bill of entry.bill_allocations) {
@@ -678,7 +700,7 @@ export class XmlBuilder {
         xml += `\n    <ALLINVENTORYENTRIES.LIST>`;
         xml += `\n      <STOCKITEMNAME>${this.esc(inv.stock_item_name)}</STOCKITEMNAME>`;
         xml += `\n      <ISDEEMEDPOSITIVE>${(inv.is_deemed_positive ?? true) ? 'Yes' : 'No'}</ISDEEMEDPOSITIVE>`;
-        xml += `\n      <RATE>${inv.rate} /${this.esc(inv.unit)}</RATE>`;
+        xml += `\n      <RATE>${inv.rate}/${this.esc(inv.unit)}</RATE>`;
         xml += `\n      <AMOUNT>${inv.amount}</AMOUNT>`;
         xml += `\n      <ACTUALQTY>${inv.qty} ${this.esc(inv.unit)}</ACTUALQTY>`;
         xml += `\n      <BILLEDQTY>${inv.qty} ${this.esc(inv.unit)}</BILLEDQTY>`;
@@ -686,11 +708,21 @@ export class XmlBuilder {
         xml += `\n      <BATCHALLOCATIONS.LIST>`;
         xml += `\n        <GODOWNNAME>${this.esc(inv.godown || 'Main Location')}</GODOWNNAME>`;
         if (inv.batch_name) xml += `\n        <BATCHNAME>${this.esc(inv.batch_name)}</BATCHNAME>`;
+        xml += `\n        <DESTINATIONGODOWNNAME>${this.esc(inv.godown || 'Main Location')}</DESTINATIONGODOWNNAME>`;
         xml += `\n        <ACTUALQTY>${inv.qty} ${this.esc(inv.unit)}</ACTUALQTY>`;
         xml += `\n        <BILLEDQTY>${inv.qty} ${this.esc(inv.unit)}</BILLEDQTY>`;
         xml += `\n        <AMOUNT>${inv.amount}</AMOUNT>`;
         if (inv.expiry_date) xml += `\n        <EXPIRYDATE>${inv.expiry_date}</EXPIRYDATE>`;
         xml += `\n      </BATCHALLOCATIONS.LIST>`;
+        // Per official Tally docs: ACCOUNTINGALLOCATIONS.LIST maps
+        // each inventory line to a sales/purchase ledger
+        if (inv.accounting_ledger) {
+          xml += `\n      <ACCOUNTINGALLOCATIONS.LIST>`;
+          xml += `\n        <LEDGERNAME>${this.esc(inv.accounting_ledger)}</LEDGERNAME>`;
+          xml += `\n        <ISDEEMEDPOSITIVE>${(inv.is_deemed_positive ?? true) ? 'Yes' : 'No'}</ISDEEMEDPOSITIVE>`;
+          xml += `\n        <AMOUNT>${inv.amount}</AMOUNT>`;
+          xml += `\n      </ACCOUNTINGALLOCATIONS.LIST>`;
+        }
         xml += `\n    </ALLINVENTORYENTRIES.LIST>`;
       }
     }

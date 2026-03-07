@@ -15,7 +15,7 @@ export declare class TallyState {
     private cacheTtlMs;
     private company?;
     constructor(client: TallyClient, cacheTtlMs?: number, company?: string);
-    private getStaticVars;
+    getStaticVars(): Record<string, string>;
     refresh(): Promise<void>;
     refreshLedgers(): Promise<void>;
     refreshStockItems(): Promise<void>;

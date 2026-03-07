@@ -1,18 +1,24 @@
 # TallyPrime MCP Server
 
-A production-grade **Model Context Protocol (MCP)** server that gives AI models complete, native-level control over **TallyPrime ERP** — covering every functional module across 169 tools.
+A production-grade **Model Context Protocol (MCP)** server that gives AI models complete, native-level control over **TallyPrime ERP** — covering every functional module across 169+ tools.
 
 ## Architecture
 
 ```
-AI Model ──► MCP Server (port 4000) ──► TallyPrime XML Server (port 9000)
-              │                            │
-              ├─ StreamableHTTPTransport    ├─ Standard XML Export (Method A)
-              ├─ 16 Tool Modules           ├─ Inline TDL Queries (Method B)
-              ├─ Master Cache + TTL        ├─ XML Import (Method C)
-              └─ TDL Intelligence Layer    ├─ TDL Actions (Method D)
-                                           ├─ JSON Integration (Method E)
-                                           └─ Object Export (Method F)
+                    ┌─ Stdio Transport (Claude Desktop / CLI)
+AI Model ──► MCP ──┤
+                    └─ StreamableHTTP (port 4000, remote clients)
+                          │
+                          ▼
+                    TallyPrime XML Server (port 9000)
+                          │
+                    ├─ UTF-16LE encoded communication
+                    ├─ Serial request queue (single-threaded safety)
+                    ├─ Standard XML Export (Method A)
+                    ├─ Inline TDL Queries (Method B)
+                    ├─ XML Import (Method C)
+                    ├─ TDL Actions (Method D)
+                    └─ Object Export (Method E)
 ```
 
 ### Three-Layer System
@@ -20,8 +26,8 @@ AI Model ──► MCP Server (port 4000) ──► TallyPrime XML Server (port 
 | Layer | Purpose | Example |
 |-------|---------|---------|
 | **Standard XML API** | CRUD operations, report exports | Create ledger, fetch Trial Balance |
-| **Inline TDL Queries** | Complex filtered queries built programmatically | "All debtors with balance > ₹1L in Maharashtra" |
-| **Persistent TDL File** | Pre-built collections loaded on Tally startup | `MCP_Ledgers`, `MCP_StockItems`, `MCP_FinancialSnapshot` |
+| **Inline TDL Queries** | Complex filtered queries built programmatically | "All debtors with balance > 1L in Maharashtra" |
+| **Persistent TDL File** | Pre-built collections loaded on Tally startup | `MCP Ledgers`, `MCP StockItems`, `MCP FinancialSnapshot` |
 
 ## Quick Start
 
@@ -40,12 +46,16 @@ npm install
 cp .env.example .env
 # Edit .env with your Tally settings
 
-# Run in development
+# Run in development (HTTP mode)
 npm run dev
+
+# Run in Stdio mode (for Claude Desktop)
+npm run dev:stdio
 
 # Build & run production
 npm run build
-npm start
+npm start          # HTTP mode
+npm run start:stdio  # Stdio mode
 ```
 
 ### Docker
@@ -54,17 +64,55 @@ npm start
 docker compose up -d
 ```
 
+## Transport Modes
+
+### Stdio (for Claude Desktop / CLI)
+
+Add to your Claude Desktop config (`claude_desktop_config.json`):
+
+```json
+{
+  "mcpServers": {
+    "tally": {
+      "command": "node",
+      "args": ["/path/to/tally-mcp-server/dist/index.js", "--stdio"]
+    }
+  }
+}
+```
+
+Or set the environment variable:
+```bash
+MCP_TRANSPORT=stdio node dist/index.js
+```
+
+### StreamableHTTP (for remote / web clients)
+
+```json
+{
+  "mcpServers": {
+    "tally": {
+      "url": "http://localhost:4000/mcp",
+      "transport": "streamable-http"
+    }
+  }
+}
+```
+
 ## Configuration
 
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `TALLY_HOST` | `localhost` | TallyPrime hostname |
 | `TALLY_PORT` | `9000` | TallyPrime XML server port |
-| `MCP_PORT` | `4000` | MCP server port |
+| `TALLY_TIMEOUT_MS` | `30000` | Request timeout in ms |
+| `TALLY_COMPANY` | *(auto)* | Force a specific company (optional) |
+| `MCP_SERVER_PORT` | `4000` | HTTP transport port |
+| `MCP_TRANSPORT` | `http` | Transport mode: `stdio` or `http` |
+| `MASTER_CACHE_TTL_MS` | `300000` | Master cache TTL (5 min) |
 | `LOG_LEVEL` | `info` | Winston log level |
-| `CACHE_TTL_MS` | `300000` | Master cache TTL (5 min) |
 
-## Tool Modules (169 tools)
+## Tool Modules (169+ tools)
 
 | # | Module | Tools | Description |
 |---|--------|-------|-------------|
@@ -85,96 +133,65 @@ docker compose up -d
 | 15 | **Bulk Operations** | 12 | Batch create/update/delete masters & vouchers |
 | 16 | **TDL Query Engine** | 12 | Custom queries, inline TDL, functions, raw XML, search, reference |
 
+## Key Technical Features
+
+- **UTF-16LE encoding** — Correct wire encoding for Tally's XML server (supports Indian languages: Hindi, Tamil, etc.)
+- **Serial request queue** — All requests are serialized to protect Tally's single-threaded XML server from concurrent request crashes
+- **EXCEPTION/LINEERROR/STATUS detection** — Comprehensive error detection covering all Tally error response formats
+- **Master name cache with TTL** — Fast ledger/stock/group name lookups without hitting Tally
+- **Persistent TDL file** — Pre-built optimized collections loaded on Tally startup
+- **Tally value parsers** — Correct parsing of Tally's date, amount, quantity, rate, and boolean formats
+- **Input validation** — Zod schemas with GSTIN/PAN/date format validators
+- **Structured logging** — Winston logger with configurable levels
+
 ## Persistent TDL File
 
 Install `tdl/tally-mcp.tdl` in your TallyPrime TDL folder for optimized pre-built collections:
 
 | Collection | Contents |
 |-----------|----------|
-| `MCP_Ledgers` | All ledgers with key financial fields |
-| `MCP_StockItems` | All stock items with inventory fields |
-| `MCP_Groups` | All account groups |
-| `MCP_Vouchers` | All vouchers (date-filtered via SV) |
-| `MCP_Debtors` | Sundry Debtors with balances |
-| `MCP_Creditors` | Sundry Creditors with balances |
-| `MCP_BankAccounts` | Bank accounts with balances |
-| `MCP_CostCentres` | Cost centres |
-| `MCP_Employees` | All employees with details |
-| `MCP_CashBankSummary` | Cash + bank position |
-| `MCP_FinancialSnapshot` | Quick financial summary function |
+| `MCP Ledgers` | All ledgers with key financial fields |
+| `MCP StockItems` | All stock items with inventory fields |
+| `MCP Groups` | All account groups |
+| `MCP Vouchers` | All vouchers (date-filtered via SV) |
+| `MCP Debtors` | Sundry Debtors with balances |
+| `MCP Creditors` | Sundry Creditors with balances |
+| `MCP BankAccounts` | Bank accounts with balances |
+| `MCP CostCentres` | Cost centres |
+| `MCP Employees` | All employees with details |
+| `MCP CashBankSummary` | Cash + bank position |
+| `MCP FinancialSnapshot` | Quick financial summary function |
 
-## MCP Client Configuration
-
-Add to your MCP client config:
-
-```json
-{
-  "mcpServers": {
-    "tally": {
-      "url": "http://localhost:4000/mcp",
-      "transport": "streamable-http"
-    }
-  }
-}
-```
-
-## API Endpoints
+## API Endpoints (HTTP mode only)
 
 | Endpoint | Method | Description |
 |----------|--------|-------------|
 | `/mcp` | POST | MCP StreamableHTTP transport |
 | `/mcp` | GET | SSE stream (session-based) |
 | `/mcp` | DELETE | Close session |
-| `/health` | GET | Health check |
-
-**Important:** The MCP endpoint requires clients to accept both JSON and SSE responses. When testing with `curl`, include the Accept header:
-
-```bash
-curl -X POST http://localhost:4000/mcp \
-  -H "Content-Type: application/json" \
-  -H "Accept: application/json, text/event-stream" \
-  -d '{"jsonrpc":"2.0","method":"tools/list","id":1}'
-```
+| `/health` | GET | Health check + cache stats |
 
 ## Project Structure
 
 ```
 tally-mcp-server/
 ├── src/
-│   ├── index.ts              # Entry point & startup
+│   ├── index.ts              # Entry point (Stdio + HTTP)
 │   ├── server.ts             # MCP server factory
 │   ├── tally/
-│   │   ├── client.ts         # HTTP client for TallyPrime
+│   │   ├── client.ts         # HTTP client (UTF-16LE, serial queue)
 │   │   ├── xml-builder.ts    # XML request builders
-│   │   ├── xml-parser.ts     # XML response parser
+│   │   ├── xml-parser.ts     # XML response parser + value helpers
 │   │   ├── tdl-builder.ts    # Inline TDL builder
 │   │   └── state.ts          # Master cache with TTL
-│   ├── tools/
-│   │   ├── masters.ts        # Module 1: 28 tools
-│   │   ├── vouchers.ts       # Module 2: 16 tools
-│   │   ├── orders.ts         # Module 3: 10 tools
-│   │   ├── reports-financial.ts  # Module 4: 15 tools
-│   │   ├── reports-inventory.ts  # Module 5: 10 tools
-│   │   ├── reports-outstanding.ts # Module 6: 8 tools
-│   │   ├── gst.ts            # Module 7: 18 tools
-│   │   ├── tds-tcs.ts        # Module 8: 12 tools
-│   │   ├── payroll.ts        # Module 9: 20 tools
-│   │   ├── manufacturing.ts  # Module 10: 14 tools
-│   │   ├── banking.ts        # Module 11: 10 tools
-│   │   ├── budgets.ts        # Module 12: 8 tools
-│   │   ├── security.ts       # Module 13: 8 tools
-│   │   ├── company.ts        # Module 14: 8 tools
-│   │   ├── bulk.ts           # Module 15: 12 tools
-│   │   └── tdl-query.ts      # Module 16: 12 tools
+│   ├── tools/                # 16 tool modules (169+ tools)
 │   └── utils/
 │       ├── logger.ts         # Winston logger
-│       ├── validators.ts     # Input validators
+│       ├── validators.ts     # GSTIN/PAN/date validators
 │       ├── date-utils.ts     # Date utilities
-│       └── helpers.ts        # Shared helpers
+│       └── helpers.ts        # Shared result/error helpers
 ├── tdl/
 │   └── tally-mcp.tdl        # Persistent TDL file
-├── Dockerfile
-├── docker-compose.yml
 ├── package.json
 └── tsconfig.json
 ```

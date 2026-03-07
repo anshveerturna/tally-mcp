@@ -60,9 +60,13 @@
    NativeMethod : Name, Parent, Category, ClosingBalance
 
 ;; ─── COLLECTION 9: Employees ───────────────────────────────────
+;; NOTE: Only basic Employee methods are listed here. Payroll-specific
+;; fields (AadharNumber, UniversalAccountNumber, ESINumber) require
+;; the Payroll module to be enabled and should be queried via inline
+;; TDL with appropriate error handling.
 [Collection: MCP Employees]
    Type         : Employee
-   NativeMethod : Name, Parent, DateOfJoining, DateOfRelease, Designation, Function, Location, IncomeTaxNumber, AadharNumber, UniversalAccountNumber, ESINumber
+   NativeMethod : Name, Parent, DateOfJoining, DateOfRelease, Designation, Function, Location, IncomeTaxNumber
 
 ;; ─── COLLECTION 10: Cash & Bank Summary ────────────────────────
 [Collection: MCP CashBankSummary]

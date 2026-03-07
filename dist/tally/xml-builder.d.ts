@@ -180,6 +180,7 @@ export declare class XmlBuilder {
             godown?: string;
             batch_name?: string;
             expiry_date?: string;
+            accounting_ledger?: string;
         }>;
         payroll_entries?: Array<{
             employee_name: string;

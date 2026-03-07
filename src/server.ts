@@ -1,8 +1,7 @@
 // src/server.ts
-// MCP Server setup and Express health endpoint
+// MCP Server setup with tool registration
 
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
-import express from 'express';
 import { TallyClient } from './tally/client.js';
 import { TallyState } from './tally/state.js';
 import logger from './utils/logger.js';
@@ -54,23 +53,4 @@ export function createMcpServer(client: TallyClient, state: TallyState): McpServ
   logger.info(`Registered ${toolCount} tools across 16 modules`);
 
   return server;
-}
-
-export function createHealthApp(client: TallyClient, state: TallyState): express.Application {
-  const app = express();
-
-  app.get('/health', async (_req, res) => {
-    const connected = await client.testConnection();
-    res.json({
-      ok: true,
-      service: 'tally-mcp',
-      timestamp: new Date().toISOString(),
-      tally_connected: connected,
-      active_company: state.activeCompany,
-      cache_stats: state.getCacheStats(),
-      last_cache_refresh: state.lastRefreshed?.toISOString() || null,
-    });
-  });
-
-  return app;
 }

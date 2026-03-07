@@ -29,10 +29,12 @@ export class TallyState {
     this.company = company;
   }
 
-  private getStaticVars(): Record<string, string> {
+  getStaticVars(): Record<string, string> {
     const vars: Record<string, string> = {};
-    if (this.company) {
-      vars['SVCURRENTCOMPANY'] = this.company;
+    // Prefer configured company, fall back to auto-detected active company
+    const company = this.company || this.activeCompany;
+    if (company) {
+      vars['SVCURRENTCOMPANY'] = company;
     }
     return vars;
   }
@@ -40,17 +42,21 @@ export class TallyState {
   async refresh(): Promise<void> {
     logger.info('Refreshing all master caches...');
     try {
-      await Promise.all([
-        this.refreshLedgers(),
-        this.refreshStockItems(),
-        this.refreshGroups(),
-        this.refreshVoucherTypes(),
-        this.refreshGodowns(),
-        this.refreshCostCentres(),
-        this.refreshUnits(),
-        this.refreshEmployees(),
-        this.refreshActiveCompany(),
-      ]);
+      // Step 1: Get active company first — all subsequent queries need SVCURRENTCOMPANY
+      await this.refreshActiveCompany();
+
+      // Step 2: Refresh caches sequentially to avoid overloading Tally's
+      // single-threaded XML server. Even though client.ts has a queue,
+      // sequential here avoids building up a long backlog at startup.
+      await this.refreshLedgers();
+      await this.refreshStockItems();
+      await this.refreshGroups();
+      await this.refreshVoucherTypes();
+      await this.refreshGodowns();
+      await this.refreshCostCentres();
+      await this.refreshUnits();
+      await this.refreshEmployees();
+
       this.lastRefreshed = new Date();
       logger.info('Master cache refreshed', {
         ledgers: this.ledgerNames.size,
@@ -184,6 +190,8 @@ export class TallyState {
 
   async refreshEmployees(): Promise<void> {
     try {
+      // Only request Name — payroll fields (AadharNumber, UniversalAccountNumber,
+      // ESINumber) cause TDL errors when Payroll module is not enabled in TallyPrime.
       const config: import('./tdl-builder.js').CollectionConfig = {
         name: 'MCPCacheEmployees',
         type: 'Employee',

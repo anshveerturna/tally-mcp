@@ -8,10 +8,25 @@ export declare class TallyResponseError extends Error {
     constructor(message: string, rawXml: string);
 }
 export declare class TallyClient {
-    private httpClient;
+    private host;
+    private port;
+    private timeoutMs;
     private baseUrl;
+    private requestQueue;
     constructor(host: string, port: number, timeoutMs?: number);
+    /**
+     * Enqueue a request to ensure sequential execution.
+     * Tally's XML server is single-threaded — concurrent requests
+     * can cause UI freezes, incorrect responses, or crashes.
+     */
+    private enqueue;
     postXml(xmlBody: string): Promise<string>;
+    /**
+     * Direct HTTP POST using Node's http module with UTF-16LE encoding.
+     * Tally's XML server expects UTF-16LE requests and returns UTF-16LE responses.
+     * Always called through enqueue() to ensure serial execution.
+     */
+    private postXmlDirect;
     private checkForErrors;
     parseResponse(xml: string): TallyParseResult;
     testConnection(): Promise<boolean>;
